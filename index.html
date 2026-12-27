@@ -42,10 +42,16 @@ button{font-weight:400;box-shadow:0 5px 0 #8f4010,0 9px 10px #0005}button:active
 #gl{position:fixed;top:env(safe-area-inset-top,0px);left:env(safe-area-inset-left,0px)}#c{position:relative}
 #nos{position:fixed;left:50%;translate:-50% 0;bottom:calc(30px + env(safe-area-inset-bottom,0px));width:148px;height:52px;padding:0;font-size:1rem;color:#fff;text-shadow:0 1px 3px #000;border:3px solid #fff;touch-action:none}
 #nos[hidden]{display:none}#nos:active{translate:-50% 3px}
+#wheel{position:fixed;left:calc(12px + env(safe-area-inset-left,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));width:148px;height:148px;opacity:.9;touch-action:none;cursor:grab}
+#wheel[hidden]{display:none}#wheel svg{width:100%;height:100%;pointer-events:none}
+#brake{left:auto;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(118px + env(safe-area-inset-bottom,0px))}
+#nos{left:auto;translate:none;right:calc(12px + env(safe-area-inset-right,0px));width:100px;bottom:calc(222px + env(safe-area-inset-bottom,0px))}
+@media(orientation:landscape){#nos{right:calc(124px + env(safe-area-inset-right,0px));bottom:calc(36px + env(safe-area-inset-bottom,0px))}}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="wheel" role="slider" aria-label="Steering wheel" hidden><svg viewBox="0 0 100 100" fill="none" stroke="#2b1a12"><circle cx="50" cy="50" r="43" stroke-width="12"/><path d="M10 50H90M50 50V90" stroke-width="9"/><circle cx="50" cy="50" r="13" fill="#ffc14d" stroke-width="5"/><path d="M50 1V13" stroke="#ffc14d" stroke-width="7"/></svg></div>
 <button id="brake" class="pedal" type="button" hidden>Brake</button>
 <button id="nos" type="button" hidden>NOS empty</button>
 <button id="gas" class="pedal" type="button" hidden>Gas</button>
@@ -113,7 +119,13 @@ function updateNos(){nosBtn.textContent=nos?'NOS x'+nos:'NOS empty';const f=nos/
 function useNos(){if(!run||!nos||nitro>0||air)return;nos--;nitro=2.5;updateNos();powerSound('nitro')}
 nosBtn.addEventListener('pointerdown',e=>{e.preventDefault();useNos()});
 addEventListener('keydown',e=>{if(!e.repeat&&(e.code==='Space'||e.code==='KeyN')&&e.target.tagName!=='INPUT'&&run){e.preventDefault();useNos()}});
-function showPedals(on){nosBtn.hidden=!on;updateNos();gasBtn.hidden=brakeBtn.hidden=!on;pedal.gas=pedal.brake=0}
+const wheel=document.getElementById('wheel');let wheelVal=0,wheelId=null;
+function turnWheel(v){wheelVal=v;wheel.firstElementChild.style.transform='rotate('+v*110+'deg)'}
+function dragWheel(e){const r=wheel.getBoundingClientRect();turnWheel(Math.max(-1,Math.min(1,(e.clientX-r.left-r.width/2)/(r.width*.38))))}
+wheel.addEventListener('pointerdown',e=>{e.preventDefault();wheelId=e.pointerId;wheel.setPointerCapture(e.pointerId);dragWheel(e)});
+wheel.addEventListener('pointermove',e=>{if(e.pointerId===wheelId)dragWheel(e)});
+for(const n of['pointerup','pointercancel','lostpointercapture'])wheel.addEventListener(n,e=>{if(e.pointerId===wheelId){wheelId=null;turnWheel(0)}});
+function showPedals(on){wheel.hidden=!on;wheelId=null;turnWheel(0);nosBtn.hidden=!on;updateNos();gasBtn.hidden=brakeBtn.hidden=!on;pedal.gas=pedal.brake=0}
 let smoke=[],puff=0;
 function spray(cs,sn,sp,slip){
  const power=Math.min(1,sp/600)+Math.min(1,slip)*1.2,dir=Math.sign(car.vx*cs+car.vy*sn)||1;
@@ -131,7 +143,7 @@ function fx(dt){
  for(const p of smoke){p.x+=p.vx*dt;p.y+=p.vy*dt;p.t-=dt*.45}
  smoke=smoke.filter(p=>p.t>0)}
 let board=[],entry=null;
-const RANKS=[[50000,'Don'],[35000,'Superboss'],[20000,'Boss'],[10000,'Master'],[5000,'Legend'],[2000,'Champ'],[0,'Pro']];
+const RANKS=[[2000000,'Immortal'],[1000000,'Million Legend'],[700000,'Dune Emperor'],[450000,'Sand King'],[250000,'Desert God'],[175000,'Pharaoh'],[120000,'Sultan'],[75000,'Godfather'],[50000,'Don'],[35000,'Superboss'],[20000,'Boss'],[10000,'Master'],[5000,'Legend'],[2000,'Champ'],[0,'Pro']];
 const rank=n=>RANKS.find(r=>n>=r[0])[1];const nameBox=document.getElementById('name');
 try{board=JSON.parse(localStorage.getItem('sandboard'))||[];nameBox.value=localStorage.getItem('sandname')||''}catch(e){}
 function saveBoard(){try{localStorage.setItem('sandboard',JSON.stringify(board));localStorage.setItem('sandname',nameBox.value)}catch(e){}}
@@ -239,7 +251,7 @@ function end(what){
  setTimeout(()=>menu.hidden=false,1800)}
 function step(dt){
  landT-=dt;if(air)return fly(dt);
- let steer=0;for(const v of touches.values())steer+=v;
+ let steer=wheelVal;for(const v of touches.values())steer+=v;
  if(keys.ArrowLeft||keys.a)steer--;if(keys.ArrowRight||keys.d)steer++;
  steerNow=Math.max(-1,Math.min(1,steer));car.a+=Math.max(-1,Math.min(1,steer))*3.1*dt*(car.vx*Math.cos(car.a)+car.vy*Math.sin(car.a)<-10?-1:1);
  const cs=Math.cos(car.a),sn=Math.sin(car.a);
