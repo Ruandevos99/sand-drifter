@@ -1,5 +1,5 @@
 // Saves the game so it runs with no internet. Change the version after editing any file.
-const CACHE='sand-drifter-v2';
+const CACHE='sand-drifter-v5';
 const LOCAL=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png'];
 const THREE_URL='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(async c=>{
